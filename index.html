@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dairy - Daily Homework Portal</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .header { text-align: center; color: white; margin-bottom: 30px; }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        
+        .login-form, .dashboard { background: white; border-radius: 15px; padding: 30px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #333; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px; border: 2px solid #e1e5e9; border-radius: 8px; font-size: 16px; transition: border-color 0.3s; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #667eea; }
+        
+        .btn { background: linear-gradient(45deg, #667eea, #764ba2); color: white; padding: 12px 30px; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; transition: transform 0.2s; }
+        .btn:hover { transform: translateY(-2px); }
+        .btn-danger { background: linear-gradient(45deg, #ff6b6b, #ee5a24); }
+        
+        .role-tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .role-tab { flex: 1; padding: 15px; background: #f8f9fa; border-radius: 10px; cursor: pointer; text-align: center; transition: all 0.3s; }
+        .role-tab.active { background: linear-gradient(45deg, #667eea, #764ba2); color: white; }
+        
+        .upload-form { display: none; }
+        .upload-form.active { display: block; animation: slideIn 0.3s; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .dairy-list { display: grid; gap: 20px; }
+        .dairy-card { background: #f8f9fa; border-radius: 12px; padding: 25px; border-left: 5px solid #667eea; }
+        .dairy-card.teacher-view { border-left-color: #28a745; }
+        .dairy-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .date { font-weight: bold; color: #667eea; font-size: 1.1em; }
+        .student-name { background: #667eea; color: white; padding: 5px 12px; border-radius: 20px; font-size: 0.9em; }
+        
+        .content { line-height: 1.6; margin-bottom: 15px; }
+        .attachments { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px; }
+        .attachment { background: white; padding: 8px 15px; border-radius: 20px; border: 2px solid #e1e5e9; cursor: pointer; transition: all 0.3s; }
+        .attachment:hover { border-color: #667eea; transform: scale(1.05); }
+        
+        .stats { display: flex; gap: 20px; margin-top: 20px; padding-top: 20px; border-top: 1px solid #e1e5e9; }
+        .stat { text-align: center; }
+        .stat-number { font-size: 2em; font-weight: bold; color: #667eea; }
+        
+        .hidden { display: none !important; }
+        @media (max-width: 768px) { .container { padding: 10px; } .header h1 { font-size: 2em; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 Student Dairy Portal</h1>
+            <p>Daily Homework & Progress Updates for Parents</p>
+        </div>
+
+        <!-- Login Screen -->
+        <div id="loginScreen" class="login-form">
+            <div class="role-tabs">
+                <div class="role-tab active" onclick="switchRole('teacher')">👩‍🏫 Teacher</div>
+                <div class="role-tab" onclick="switchRole('parent')">👨‍👩‍👧 Parent</div>
+            </div>
+            
+            <div class="form-group">
+                <label>Name</label>
+                <input type="text" id="userName" placeholder="Enter your name" required>
+            </div>
+            <div class="form-group">
+                <label>Class/Student (for parents)</label>
+                <input type="text" id="userClass" placeholder="e.g., Class 5A / John Doe">
+            </div>
+            <button class="btn" onclick="login()">Login & Enter Portal</button>
+        </div>
+
+        <!-- Teacher Dashboard -->
+        <div id="teacherDash" class="dashboard hidden">
+            <h2>👩‍🏫 Teacher Dashboard</h2>
+            <div class="form-group">
+                <label>Select Student/Class</label>
+                <select id="studentSelect">
+                    <option value="Class 5A - All">Class 5A - All Students</option>
+                    <option value="John Doe">John Doe</option>
+                    <option value="Jane Smith">Jane Smith</option>
+                    <option value="Mike Johnson">Mike Johnson</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Today's Homework / Dairy Entry</label>
+                <textarea id="homeworkContent" rows="5" placeholder="Write today's homework, activities, or special notes..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Attachments (Photos/Files)</label>
+                <input type="file" id="attachments" multiple accept="image/*,.pdf">
+                <div id="fileList"></div>
+            </div>
+            <button class="btn" onclick="uploadDairy()">📤 Upload Daily Dairy</button>
+            
+            <h3 style="margin-top: 30px;">📋 Recent Uploads</h3>
+            <div id="teacherDairyList" class="dairy-list"></div>
+        </div>
+
+        <!-- Parent Dashboard -->
+        <div id="parentDash" class="dashboard hidden">
+            <h2>👨‍👩‍👧 Parent Dashboard</h2>
+            <p id="parentGreeting"></p>
+            <h3>📚 Today's Dairy Updates</h3>
+            <div id="parentDairyList" class="dairy-list"></div>
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-number" id="totalUpdates">0</div>
+                    <div>Updates</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-number" id="todayUpdates">0</div>
+                    <div>Today</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = { role: '', name: '', classStudent: '' };
+        let dairyEntries = JSON.parse(localStorage.getItem('dairyEntries')) || [];
+
+        // Switch login role
+        function switchRole(role) {
+            document.querySelectorAll('.role-tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('userClass').placeholder = role === 'teacher' ? 'Class name' : 'Student name';
+        }
+
+        // Login
+        function login() {
+            currentUser.name = document.getElementById('userName').value.trim();
+            currentUser.classStudent = document.getElementById('userClass').value.trim();
+            currentUser.role = document.querySelector('.role-tab.active').textContent.includes('Teacher') ? 'teacher' : 'parent';
+            
+            if (!currentUser.name) return alert('Please enter your name!');
+            
+            document.getElementById('loginScreen').classList.add('hidden');
+            if (currentUser.role === 'teacher') {
+                document.getElementById('teacherDash').classList.remove('hidden');
+            } else {
+                document.getElementById('parentDash').classList.remove('hidden');
+                document.getElementById('parentGreeting').textContent = `Welcome ${currentUser.name}! Viewing updates for ${currentUser.classStudent}`;
+                loadParentView();
+            }
+        }
+
+        // Upload dairy entry
+        function uploadDairy() {
+            const content = document.getElementById('homeworkContent').value.trim();
+            const student = document.getElementById('studentSelect').value;
+            const files = document.getElementById('attachments').files;
+            
+            if (!content) return alert('Please write the dairy/homework content!');
+            
+            const entry = {
+                id: Date.now(),
+                date: new Date().toLocaleDateString('en-IN'),
+                time: new Date().toLocaleTimeString('en-IN'),
+                student,
+                content,
+                teacher: currentUser.name,
+                attachments: Array.from(files).map(f => f.name),
+                views: 0
+            };
+            
+            dairyEntries.unshift(entry);
+            localStorage.setItem('dairyEntries', JSON.stringify(dairyEntries));
+            
+            document.getElementById('homeworkContent').value = '';
+            document.getElementById('attachments').value = '';
+            document.getElementById('fileList').innerHTML = '';
+            
+            loadTeacherView();
+            alert('✅ Dairy uploaded successfully! Parents will see it instantly.');
+        }
+
+        // File preview
+        document.getElementById('attachments').addEventListener('change', function(e) {
+            const files = Array.from(e.target.files);
+            let html = '';
+            files.forEach(file => {
+                html += `<div class="attachment">${file.name} (${(file.size/1024).toFixed(1)}KB)</div>`;
+            });
+            document.getElementById('fileList').innerHTML = html;
+        });
+
+        // Load teacher view
+        function loadTeacherView() {
+            const list = document.getElementById('teacherDairyList');
+            list.innerHTML = dairyEntries.slice(0, 10).map(entry => `
+                <div class="dairy-card teacher-view">
+                    <div class="dairy-header">
+                        <div class="date">${entry.date} ${entry.time}</div>
+                        <span class="student-name">${entry.student}</span>
+                    </div>
+                    <div class="content">${entry.content}</div>
+                    ${entry.attachments.length ? `
+                        <div class="attachments">
+                            ${entry.attachments.map(name => `<div class="attachment" onclick="downloadFile('${name}')">${name}</div>`).join('')}
+                        </div>` : ''}
+                    <small>👀 ${entry.views} views | 📤 by ${entry.teacher}</small>
+                </div>
+            `).join('');
+        }
+
+        // Load parent view (filtered)
+        function loadParentView() {
+            const filtered = dairyEntries.filter(entry => 
+                entry.student.includes(currentUser.classStudent) || 
+                currentUser.classStudent === '' || 
+                entry.student === 'Class 5A - All'
+            );
+            
+            document.getElementById('parentDairyList').innerHTML = filtered.slice(0, 20).map(entry => {
+                entry.views = (entry.views || 0) + 1;
+                localStorage.setItem('dairyEntries', JSON.stringify(dairyEntries));
+                return `
+                    <div class="dairy-card" onclick="toggleExpand(this)">
+                        <div class="dairy-header">
+                            <div class="date">${entry.date} ${entry.time}</div>
+                            <span class="student-name">${entry.student}</span>
+                        </div>
+                        <div class="content">${entry.content.substring(0, 150)}${entry.content.length > 150 ? '...' : ''}</div>
+                        ${entry.attachments.length ? `<div>📎 ${entry.attachments.length} attachment(s)</div>` : ''}
+                        <small>👀 ${entry.views} views | 📤 by ${entry.teacher}</small>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('totalUpdates').textContent = dairyEntries.length;
+            document.getElementById('todayUpdates').textContent = filtered.filter(e => e.date === new Date().toLocaleDateString('en-IN')).length;
+        }
+
+        function toggleExpand(card) {
+            card.classList.toggle('expanded');
+        }
+
+        function downloadFile(filename) {
+            alert(`📥 Downloading: ${filename}\n(In production, this would trigger actual file download)`);
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.ctrlKey) uploadDairy();
+        });
+
+        // Auto-load teacher view if already logged in
+        if (dairyEntries.length > 0) loadTeacherView();
+    </script>
+</body>
+</html>
